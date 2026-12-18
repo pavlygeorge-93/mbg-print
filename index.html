@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>طباعة إيصال MBG Kitchen</title>
+<style>
+body{margin:0;font:18px/1.5 system-ui,sans-serif;background:#fff7e8;color:#222;display:grid;place-items:center;min-height:100vh;text-align:center;padding:16px;box-sizing:border-box}
+main{max-width:420px;width:100%}
+button{display:block;width:100%;font:inherit;font-weight:700;padding:18px;margin:10px 0;border:0;border-radius:14px;background:#e4572e;color:#fff}
+button.alt{background:#fff;color:#222;border:2px solid #ccc;font-size:16px;padding:12px}
+#msg{min-height:1.5em;color:#555}
+</style></head><body><main>
+<h1 id="h">إيصال جاهز</h1>
+<p id="msg"></p>
+<button id="go">اطبع</button>
+<button id="bt" class="alt">اطبع ببلوتوث مباشر</button>
+<button id="cl" class="alt">قفل الصفحة</button>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),msg=t=>$('msg').textContent=t;
+let bytes=null,b64='';
+async function load(){
+  const m=location.hash.match(/[#&]d=([^&]+)/);
+  if(!m){$('h').textContent='مفيش إيصال';msg('افتح الصفحة دي من زرار الطباعة في الكاشير.');$('go').disabled=$('bt').disabled=true;return}
+  let s=m[1].replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';
+  const raw=Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  const gz=/[#&]z=1/.test(location.hash);
+  bytes=gz?new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()):raw;
+  let bin='';for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));b64=btoa(bin);
+  const n=location.hash.match(/[#&]n=(\d+)/);if(n)$('h').textContent='إيصال طلب رقم '+n[1];
+}
+function rawbt(){location.href='intent:base64,'+b64+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;'}
+$('go').onclick=()=>{if(!b64)return;msg('بيفتح RawBT…');rawbt();setTimeout(()=>msg('لو اتطبع، اقفل الصفحة دي وارجع للكاشير.'),1500)};
+const SV=[0x18f0,'0000ff00-0000-1000-8000-00805f9b34fb','e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455',0xff00,0xffe0,0xfee7,0xae30];
+$('bt').onclick=async()=>{
+  if(!navigator.bluetooth){msg('المتصفح ده مش بيدعم البلوتوث المباشر.');return}
+  try{
+    msg('اختار الطابعة…');
+    const d=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:SV});
+    msg('بيتوصل…');const g=await d.gatt.connect();
+    let ch=null;for(const s of await g.getPrimaryServices()){for(const c of await s.getCharacteristics()){if(c.properties.writeWithoutResponse||c.properties.write){ch=c;break}}if(ch)break}
+    if(!ch)throw new Error('الطابعة مش بتقبل الطريقة دي');
+    msg('بيطبع…');
+    for(let i=0;i<bytes.length;i+=180){const p=bytes.subarray(i,i+180);ch.properties.writeWithoutResponse?await ch.writeValueWithoutResponse(p):await ch.writeValue(p);await new Promise(z=>setTimeout(z,8))}
+    msg('اتطبع. اقفل الصفحة وارجع للكاشير.');g.disconnect();
+  }catch(e){msg(/cancel/i.test(e.message)?'اتلغى.':'ما نفعش: '+e.message)}
+};
+$('cl').onclick=()=>{window.close();msg('اقفل التاب من كروم وارجع للكاشير.')};
+load().catch(e=>{msg('الإيصال بايظ: '+e.message)});
+}
+</script></body></html>
