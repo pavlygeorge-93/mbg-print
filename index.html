@@ -49,7 +49,7 @@ function pcPrint(){const u=toImg();if(!u){msg('الإيصال بايظ.');return
     setTimeout(()=>window.print(),200)};
   im.src=u}
 $('pc').onclick=()=>{if(bytes)pcPrint()};
-const android=/Android/i.test(navigator.userAgent);
+const android=/Android/i.test(navigator.userAgent),ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function rawbt(){location.href='intent:base64,'+b64+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;'}
 $('go').onclick=()=>{if(!b64)return;msg('بيفتح RawBT…');rawbt();setTimeout(()=>msg('لو اتطبع، اقفل الصفحة دي وارجع للكاشير.'),1500)};
 const SV=[0x18f0,'0000ff00-0000-1000-8000-00805f9b34fb','e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455',0xff00,0xffe0,0xfee7,0xae30];
@@ -62,13 +62,14 @@ $('bt').onclick=async()=>{
     let ch=null;for(const s of await g.getPrimaryServices()){for(const c of await s.getCharacteristics()){if(c.properties.writeWithoutResponse||c.properties.write){ch=c;break}}if(ch)break}
     if(!ch)throw new Error('الطابعة مش بتقبل الطريقة دي');
     msg('بيطبع…');
-    for(let i=0;i<bytes.length;i+=180){const p=bytes.subarray(i,i+180);ch.properties.writeWithoutResponse?await ch.writeValueWithoutResponse(p):await ch.writeValue(p);await new Promise(z=>setTimeout(z,8))}
+    const N=ios?100:180,D=ios?20:8;for(let i=0;i<bytes.length;i+=N){const p=bytes.subarray(i,i+N);ch.properties.writeWithoutResponse?await ch.writeValueWithoutResponse(p):await ch.writeValue(p);await new Promise(z=>setTimeout(z,D))}
     msg('اتطبع. اقفل الصفحة وارجع للكاشير.');g.disconnect();
   }catch(e){msg(/cancel/i.test(e.message)?'اتلغى.':'ما نفعش: '+e.message)}
 };
 $('cl').onclick=()=>{window.close();msg('اقفل التاب من كروم وارجع للكاشير.')};
 load().then(()=>{if(!b64)return;const k='p:'+location.hash.slice(0,200);let done=false;try{done=sessionStorage.getItem(k)}catch(e){}
-  if(!done){try{sessionStorage.setItem(k,'1')}catch(e){};if(!android){msg('اختار طابعة POS-58 من شاشة الطباعة.');pcPrint();return}msg('بيطبع…');rawbt();setTimeout(()=>{msg('لو ما طبعش، دوس اطبع. وبعدين ارجع للكاشير.');try{window.close()}catch(e){}},1500)}
+  if(!done){try{sessionStorage.setItem(k,'1')}catch(e){};if(ios){$('bt').className='';$('go').className='alt';$('bt').textContent='اطبع بالبلوتوث';msg(navigator.bluetooth?'دوس "اطبع بالبلوتوث" واختار الطابعة.':'على الآيفون افتح الكاشير من تطبيق Bluefy علشان الطباعة تشتغل.');return}
+  if(!android){msg('اختار طابعة POS-58 من شاشة الطباعة.');pcPrint();return}msg('بيطبع…');rawbt();setTimeout(()=>{msg('لو ما طبعش، دوس اطبع. وبعدين ارجع للكاشير.');try{window.close()}catch(e){}},1500)}
   else msg('الإيصال ده اتبعت قبل كده. دوس اطبع لو عايز نسخة تانية.')}).catch(e=>{msg('الإيصال بايظ: '+e.message)});
 }
 </script></body></html>
