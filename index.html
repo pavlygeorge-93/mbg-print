@@ -7,8 +7,6 @@ main{max-width:420px;width:100%}
 button{display:block;width:100%;font:inherit;font-weight:700;padding:18px;margin:10px 0;border:0;border-radius:14px;background:#e4572e;color:#fff}
 button.alt{background:#fff;color:#222;border:2px solid #ccc;font-size:16px;padding:12px}
 #msg{min-height:1.5em;color:#555}
-#rc{display:none}
-@media print{@page{size:58mm auto;margin:0}body{background:#fff;display:block;min-height:0;padding:0}main>*{display:none!important}#rc{display:block!important;width:48mm;margin:0 auto}}
 </style></head><body><main>
 <h1 id="h">إيصال جاهز</h1>
 <p id="msg"></p>
@@ -16,7 +14,6 @@ button.alt{background:#fff;color:#222;border:2px solid #ccc;font-size:16px;paddi
 <button id="pc" class="alt">اطبع من الكمبيوتر</button>
 <button id="bt" class="alt">اطبع ببلوتوث مباشر</button>
 <button id="cl" class="alt">قفل الصفحة</button>
-<img id="rc" alt="">
 </main>
 <script>
 {
@@ -41,9 +38,15 @@ function toImg(){
   for(const[o,bw,h]of bands){for(let y=0;y<h;y++)for(let xb=0;xb<bw;xb++){const v=bytes[o+y*bw+xb];for(let b=0;b<8;b++){const k=((y0+y)*W+xb*8+b)*4,on=v&(0x80>>b);p[k]=p[k+1]=p[k+2]=on?0:255;p[k+3]=255}}y0+=h}
   x.putImageData(im,0,0);return c.toDataURL('image/png');
 }
-function pcPrint(){const u=toImg();if(!u){msg('الإيصال بايظ.');return}const im=$('rc');
-  im.onload=()=>{const mm=Math.ceil(im.naturalHeight*48/im.naturalWidth)+4;let st=$('pg');if(!st){st=document.createElement('style');st.id='pg';document.head.appendChild(st)}
-    st.textContent='@media print{@page{size:58mm '+mm+'mm;margin:0}html,body{height:'+mm+'mm;overflow:hidden}#rc{width:48mm;height:auto}}';setTimeout(()=>window.print(),150)};
+function pcPrint(){const u=toImg();if(!u){msg('الإيصال بايظ.');return}
+  const im=new Image();
+  im.onload=()=>{const mm=Math.ceil(im.naturalHeight*48/im.naturalWidth)+2;
+    document.querySelectorAll('style').forEach(s=>s.remove());
+    const st=document.createElement('style');
+    st.textContent='@page{size:58mm '+mm+'mm;margin:0}html,body{margin:0;padding:0;background:#fff;width:58mm;height:'+mm+'mm;overflow:hidden;display:block;min-height:0}img{display:block;width:48mm;height:auto;margin:0 auto}';
+    document.head.appendChild(st);document.body.innerHTML='';document.body.appendChild(im);
+    addEventListener('afterprint',()=>{try{window.close()}catch(e){}},{once:true});
+    setTimeout(()=>window.print(),200)};
   im.src=u}
 $('pc').onclick=()=>{if(bytes)pcPrint()};
 const android=/Android/i.test(navigator.userAgent);
