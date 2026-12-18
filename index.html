@@ -45,6 +45,8 @@ $('bt').onclick=async()=>{
   }catch(e){msg(/cancel/i.test(e.message)?'اتلغى.':'ما نفعش: '+e.message)}
 };
 $('cl').onclick=()=>{window.close();msg('اقفل التاب من كروم وارجع للكاشير.')};
-load().catch(e=>{msg('الإيصال بايظ: '+e.message)});
+load().then(()=>{if(!b64)return;const k='p:'+location.hash.slice(0,200);let done=false;try{done=sessionStorage.getItem(k)}catch(e){}
+  if(!done){try{sessionStorage.setItem(k,'1')}catch(e){};msg('بيطبع…');rawbt();setTimeout(()=>{msg('لو ما طبعش، دوس اطبع. وبعدين ارجع للكاشير.');try{window.close()}catch(e){}},1500)}
+  else msg('الإيصال ده اتبعت قبل كده. دوس اطبع لو عايز نسخة تانية.')}).catch(e=>{msg('الإيصال بايظ: '+e.message)});
 }
 </script></body></html>
