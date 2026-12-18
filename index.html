@@ -41,7 +41,10 @@ function toImg(){
   for(const[o,bw,h]of bands){for(let y=0;y<h;y++)for(let xb=0;xb<bw;xb++){const v=bytes[o+y*bw+xb];for(let b=0;b<8;b++){const k=((y0+y)*W+xb*8+b)*4,on=v&(0x80>>b);p[k]=p[k+1]=p[k+2]=on?0:255;p[k+3]=255}}y0+=h}
   x.putImageData(im,0,0);return c.toDataURL('image/png');
 }
-function pcPrint(){const u=toImg();if(!u){msg('الإيصال بايظ.');return}const im=$('rc');im.onload=()=>setTimeout(()=>window.print(),100);im.src=u}
+function pcPrint(){const u=toImg();if(!u){msg('الإيصال بايظ.');return}const im=$('rc');
+  im.onload=()=>{const mm=Math.ceil(im.naturalHeight*48/im.naturalWidth)+4;let st=$('pg');if(!st){st=document.createElement('style');st.id='pg';document.head.appendChild(st)}
+    st.textContent='@media print{@page{size:58mm '+mm+'mm;margin:0}html,body{height:'+mm+'mm;overflow:hidden}#rc{width:48mm;height:auto}}';setTimeout(()=>window.print(),150)};
+  im.src=u}
 $('pc').onclick=()=>{if(bytes)pcPrint()};
 const android=/Android/i.test(navigator.userAgent);
 function rawbt(){location.href='intent:base64,'+b64+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;'}
