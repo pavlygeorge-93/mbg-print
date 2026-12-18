@@ -7,12 +7,16 @@ main{max-width:420px;width:100%}
 button{display:block;width:100%;font:inherit;font-weight:700;padding:18px;margin:10px 0;border:0;border-radius:14px;background:#e4572e;color:#fff}
 button.alt{background:#fff;color:#222;border:2px solid #ccc;font-size:16px;padding:12px}
 #msg{min-height:1.5em;color:#555}
+#rc{display:none}
+@media print{@page{size:58mm auto;margin:0}body{background:#fff;display:block;min-height:0;padding:0}main>*{display:none!important}#rc{display:block!important;width:48mm;margin:0 auto}}
 </style></head><body><main>
 <h1 id="h">إيصال جاهز</h1>
 <p id="msg"></p>
 <button id="go">اطبع</button>
+<button id="pc" class="alt">اطبع من الكمبيوتر</button>
 <button id="bt" class="alt">اطبع ببلوتوث مباشر</button>
 <button id="cl" class="alt">قفل الصفحة</button>
+<img id="rc" alt="">
 </main>
 <script>
 {
@@ -28,6 +32,18 @@ async function load(){
   let bin='';for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));b64=btoa(bin);
   const n=location.hash.match(/[#&]n=(\d+)/);if(n)$('h').textContent='إيصال طلب رقم '+n[1];
 }
+function toImg(){
+  // decode ESC/POS GS v 0 raster bands back into a picture
+  const bands=[];let i=0,W=0,H=0;
+  while(i<bytes.length){if(bytes[i]===0x1d&&bytes[i+1]===0x76&&bytes[i+2]===0x30){const bw=bytes[i+4]|bytes[i+5]<<8,h=bytes[i+6]|bytes[i+7]<<8;bands.push([i+8,bw,h]);W=bw*8;H+=h;i+=8+bw*h}else i++}
+  if(!H)return;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),im=x.createImageData(W,H),p=im.data;let y0=0;
+  for(const[o,bw,h]of bands){for(let y=0;y<h;y++)for(let xb=0;xb<bw;xb++){const v=bytes[o+y*bw+xb];for(let b=0;b<8;b++){const k=((y0+y)*W+xb*8+b)*4,on=v&(0x80>>b);p[k]=p[k+1]=p[k+2]=on?0:255;p[k+3]=255}}y0+=h}
+  x.putImageData(im,0,0);return c.toDataURL('image/png');
+}
+function pcPrint(){const u=toImg();if(!u){msg('الإيصال بايظ.');return}const im=$('rc');im.onload=()=>setTimeout(()=>window.print(),100);im.src=u}
+$('pc').onclick=()=>{if(bytes)pcPrint()};
+const android=/Android/i.test(navigator.userAgent);
 function rawbt(){location.href='intent:base64,'+b64+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;'}
 $('go').onclick=()=>{if(!b64)return;msg('بيفتح RawBT…');rawbt();setTimeout(()=>msg('لو اتطبع، اقفل الصفحة دي وارجع للكاشير.'),1500)};
 const SV=[0x18f0,'0000ff00-0000-1000-8000-00805f9b34fb','e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455',0xff00,0xffe0,0xfee7,0xae30];
@@ -46,7 +62,7 @@ $('bt').onclick=async()=>{
 };
 $('cl').onclick=()=>{window.close();msg('اقفل التاب من كروم وارجع للكاشير.')};
 load().then(()=>{if(!b64)return;const k='p:'+location.hash.slice(0,200);let done=false;try{done=sessionStorage.getItem(k)}catch(e){}
-  if(!done){try{sessionStorage.setItem(k,'1')}catch(e){};msg('بيطبع…');rawbt();setTimeout(()=>{msg('لو ما طبعش، دوس اطبع. وبعدين ارجع للكاشير.');try{window.close()}catch(e){}},1500)}
+  if(!done){try{sessionStorage.setItem(k,'1')}catch(e){};if(!android){msg('اختار طابعة POS-58 من شاشة الطباعة.');pcPrint();return}msg('بيطبع…');rawbt();setTimeout(()=>{msg('لو ما طبعش، دوس اطبع. وبعدين ارجع للكاشير.');try{window.close()}catch(e){}},1500)}
   else msg('الإيصال ده اتبعت قبل كده. دوس اطبع لو عايز نسخة تانية.')}).catch(e=>{msg('الإيصال بايظ: '+e.message)});
 }
 </script></body></html>
